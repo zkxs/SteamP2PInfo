@@ -58,6 +58,7 @@ namespace SteamP2PInfo
             if (!SteamNetworking.GetP2PSessionState(SteamID, out P2PSessionState_t session) || !IsSessionStateOK(session))
                 return false;
 
+            var oldAddress = RemoteAddress;
             bool endpointChanged = mSessionState.m_nRemoteIP != session.m_nRemoteIP || mSessionState.m_nRemotePort != session.m_nRemotePort;
             mSessionState = session;
 
@@ -65,7 +66,7 @@ namespace SteamP2PInfo
             {
                 ETWPingMonitor.Unregister(mNetIdentity);
 
-                OnAddressUpdate(mSessionState.m_bUsingRelay != 0);
+                OnAddressUpdate(oldAddress, mSessionState.m_bUsingRelay != 0);
                 byte[] ipBytes = BitConverter.GetBytes(mSessionState.m_nRemoteIP).Reverse().ToArray();
                 mNetIdentity = (ulong)mSessionState.m_nRemotePort << 32 | BitConverter.ToUInt32(ipBytes, 0);
                 ETWPingMonitor.Register(mNetIdentity);

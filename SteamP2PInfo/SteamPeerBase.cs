@@ -50,15 +50,60 @@ namespace SteamP2PInfo
 
         public abstract string Location { get; protected set; }
 
-        protected void OnAddressUpdate(bool relayed)
+        private bool initialized = false;
+
+        // handle address changes (including the initial setting of the address!)
+        protected void OnAddressUpdate(SteamNetworkingIPAddr oldAddress, bool relayed)
         {
             RemoteAddress.ToString(out string ip, false);
+            string oldIp = RemoteIP;
             RemoteIP = ip;
+
+            if (initialized)
+            {
+                Logger.WriteLine($"Address for {(ulong)SteamID} changed from \"{oldIp}\" to \"{RemoteIP}\"");
+            }
+
+            string oldLocation = Location;
             Location = null;
 
-            if (!relayed)
+            // if the new address is invalid, handle it differently and skip the geoip call
+            var fakeIpType = RemoteAddress.GetFakeIPType();
+            if (fakeIpType == ESteamNetworkingFakeIPType.k_ESteamNetworkingFakeIPType_NotFake)
             {
-                IpLocationAPI.GetLocationAsync(ip, location => Location = location);
+                if (!relayed)
+                {
+                    IpLocationAPI.GetLocationAsync(ip, location =>
+                    {
+                        Location = location;
+                        if (initialized) Logger.WriteLine($"Location for {(ulong)SteamID} changed from \"{oldLocation}\" to \"{location}\"");
+                    });
+                }
+            }
+            else
+            {
+                string location;
+                switch (fakeIpType)
+                {
+                    case ESteamNetworkingFakeIPType.k_ESteamNetworkingFakeIPType_Invalid:
+                        location = "ERROR: invalid IP";
+                        break;
+                    case ESteamNetworkingFakeIPType.k_ESteamNetworkingFakeIPType_GlobalIPv4:
+                        location = "ERROR: global IP";
+                        break;
+                    case ESteamNetworkingFakeIPType.k_ESteamNetworkingFakeIPType_LocalIPv4:
+                        location = "ERROR: local IP";
+                        break;
+                    case ESteamNetworkingFakeIPType.k_ESteamNetworkingFakeIPType__Force32Bit:
+                        location = "ERROR: Force32Bit";
+                        break;
+                    default:
+                        location = $"ERROR: {fakeIpType}";
+                        break;
+                }
+
+                if (initialized) Logger.WriteLine($"Location for {(ulong)SteamID} changed from \"{oldLocation}\" to \"{location}\"");
+                initialized = true;
             }
         }
 
