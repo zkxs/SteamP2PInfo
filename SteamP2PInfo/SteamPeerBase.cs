@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using SteamP2PInfo.Config;
 using Steamworks;
 
@@ -43,19 +44,29 @@ namespace SteamP2PInfo
         /// </summary>
         public abstract double ConnectionQuality { get; }
 
-        public abstract SteamNetworkingIPAddr RemoteAddress { get; }
+        protected abstract SteamNetworkingIPAddr RemoteAddress { get; }
 
-        public string RemoteIP
+        public abstract string RemoteIP { get; protected set; }
+
+        public abstract string Location { get; protected set; }
+
+        protected void OnAddressUpdate(bool relayed)
         {
-            get
+            RemoteAddress.ToString(out string ip, false);
+            RemoteIP = ip;
+            Location = null;
+
+            if (!relayed)
             {
-                RemoteAddress.ToString(out string buf, false);
-                return buf;
+                IpLocationAPI.GetLocationAsync(ip, location => Location = location);
             }
         }
 
         private List<double> pings = new List<double>();
         private List<double> connectionQualities = new List<double>();
+
+        private Stopwatch timeSinceLastSessionStarted;
+        internal DisconnectReason disconnectReason;
 
         /// <summary>
         /// ARGB hexadecimal color code used to fill the ping text.
@@ -83,7 +94,13 @@ namespace SteamP2PInfo
         protected SteamPeerBase(CSteamID steamID)
         {
             SteamID = steamID;
-            //RequestMainSteamID();
+            timeSinceLastSessionStarted = Stopwatch.StartNew();
+            disconnectReason = DisconnectReason.NONE;
+        }
+
+        public void OnSessionRestart()
+        {
+            timeSinceLastSessionStarted.Restart();
         }
 
         /// <summary>
@@ -147,5 +164,17 @@ namespace SteamP2PInfo
         }
 
         public virtual void Dispose() { }
+
+        internal long LastPeerActivityMilliseconds()
+        {
+            return timeSinceLastSessionStarted.ElapsedMilliseconds;
+        }
+
+        internal enum DisconnectReason
+        {
+            NONE,
+            AUTH_SESSION_ENDED,
+            PEER_DISCONNECTED,
+        }
     }
 }

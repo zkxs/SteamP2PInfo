@@ -266,6 +266,7 @@
     <Compile Include="Config\IConfigUIElement.cs" />
     <Compile Include="Config\OverlayAnchor.cs" />
     <Compile Include="Config\OverlayConfig.cs" />
+    <Compile Include="IpLocationAPI.cs" />
     <Compile Include="Logger.cs" />
     <Compile Include="ReverseTextReader.cs" />
     <Compile Include="SteamPeerBase.cs" />
@@ -273,7 +274,6 @@
     <Compile Include="FormatUtils.cs" />
     <Compile Include="HotkeyConverter.cs" />
     <Compile Include="HotkeyManager.cs" />
-    <Compile Include="SteamPeerInfo.cs" />
     <Compile Include="SteamPeerNewAPI.cs" />
     <Compile Include="SteamPeerOldAPI.cs" />
     <Compile Include="SteamPeerManager.cs" />

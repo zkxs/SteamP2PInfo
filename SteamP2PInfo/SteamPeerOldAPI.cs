@@ -28,7 +28,11 @@ namespace SteamP2PInfo
 
         public override double ConnectionQuality { get { return 1d / (0.01d * ETWPingMonitor.GetJitter(mNetIdentity) + 1d); } }
 
-        public override SteamNetworkingIPAddr RemoteAddress
+        public override string RemoteIP { get; protected set; }
+
+        public override string Location { get; protected set; }
+
+        protected override SteamNetworkingIPAddr RemoteAddress
         {
             get
             {
@@ -61,6 +65,7 @@ namespace SteamP2PInfo
             {
                 ETWPingMonitor.Unregister(mNetIdentity);
 
+                OnAddressUpdate(mSessionState.m_bUsingRelay != 0);
                 byte[] ipBytes = BitConverter.GetBytes(mSessionState.m_nRemoteIP).Reverse().ToArray();
                 mNetIdentity = (ulong)mSessionState.m_nRemotePort << 32 | BitConverter.ToUInt32(ipBytes, 0);
                 ETWPingMonitor.Register(mNetIdentity);

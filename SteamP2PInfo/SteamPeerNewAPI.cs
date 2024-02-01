@@ -23,12 +23,17 @@ namespace SteamP2PInfo
 
         public override double ConnectionQuality => mRealTimeStatus.m_flConnectionQualityLocal;
 
-        public override SteamNetworkingIPAddr RemoteAddress { get { return mConnInfo.m_addrRemote; } }
+        protected override SteamNetworkingIPAddr RemoteAddress { get { return mConnInfo.m_addrRemote; } }
+
+        public override string RemoteIP { get; protected set; }
+
+        public override string Location { get; protected set; }
 
         public SteamPeerNewAPI(CSteamID steamId) : base(steamId)
         {
             mConnInfo = new SteamNetConnectionInfo_t();
             mRealTimeStatus = new SteamNetConnectionRealTimeStatus_t();
+
             UpdatePeerInfo();
         }
 
@@ -37,7 +42,13 @@ namespace SteamP2PInfo
             SteamNetworkingIdentity networkingIdentity = new SteamNetworkingIdentity();
             networkingIdentity.SetSteamID(SteamID);
 
+            var old_address = mConnInfo.m_addrRemote;
             var connState = SteamNetworkingMessages.GetSessionConnectionInfo(ref networkingIdentity, out mConnInfo, out mRealTimeStatus);
+            if (!RemoteAddress.Equals(old_address))
+            {
+                OnAddressUpdate(mConnInfo.m_idPOPRelay.m_SteamNetworkingPOPID != 0);
+            }
+
             RecordPeerInfo(Ping, ConnectionQuality);
             return IsConnStateOK(connState);
         }

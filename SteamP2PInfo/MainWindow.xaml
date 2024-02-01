@@ -37,6 +37,7 @@
                         <DataGridTextColumn Header="Steam Name" IsReadOnly="True" Binding="{Binding Name}"></DataGridTextColumn>
                         <DataGridTextColumn Header="Steam ID" IsReadOnly="True" Binding="{Binding SteamID}" x:Name="ColumnSteamID"></DataGridTextColumn>
                         <DataGridTextColumn Header="IP" IsReadOnly="True" Binding="{Binding RemoteIP}"></DataGridTextColumn>
+                        <DataGridTextColumn Header="Location" IsReadOnly="True" Binding="{Binding Location}"></DataGridTextColumn>
                         <!--<DataGridTextColumn Header="Main Steam ID" IsReadOnly="True" Binding="{Binding MainSteamID}" x:Name="ColumnSteamIDMain"></DataGridTextColumn>-->
                         <DataGridTextColumn Header="Ping" IsReadOnly="True" Binding="{Binding Ping, StringFormat=N0}">
                             <DataGridTextColumn.ElementStyle>

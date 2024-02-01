@@ -19,15 +19,14 @@ namespace SteamP2PInfo
         private static FileSystemWatcher fsWatcher;
         private static bool mustReopenLog = true;
         private static readonly Regex steamid3 = new Regex(@"\[U:1:(?<id>\d+)\]", RegexOptions.Compiled);
-        private static readonly long peerTimeoutMs = 1000 * 60 * 12; // 3v3 is 3 rounds of 3 minutes each, so 12 minutes should be sufficient
         private const long steamid64ident = 76561197960265728;
 
         /// <summary>
         /// List of peers mapped by Steam ID.
         /// </summary>
-        private static Dictionary<CSteamID, SteamPeerInfo> mPeers = new Dictionary<CSteamID, SteamPeerInfo>();
+        private static Dictionary<CSteamID, SteamPeerBase> mPeers = new Dictionary<CSteamID, SteamPeerBase>();
 
-        private static List<KeyValuePair<CSteamID, SteamPeerInfo>> inactivePeers = new List<KeyValuePair<CSteamID, SteamPeerInfo>>();
+        private static List<KeyValuePair<CSteamID, SteamPeerBase>> inactivePeers = new List<KeyValuePair<CSteamID, SteamPeerBase>>();
 
         public static void Init()
         {
@@ -56,7 +55,7 @@ namespace SteamP2PInfo
             if (SteamNetworking.GetP2PSessionState(player, out P2PSessionState_t pConnectionState) && SteamPeerOldAPI.IsSessionStateOK(pConnectionState))
             {
                 SteamPeerOldAPI peer = new SteamPeerOldAPI(player);
-                Logger.WriteLine($"[PEER CONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}) has connected via SteamNetworking");
+                Logger.WriteLine($"[PEER CONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}; {peer.RemoteIP}) has connected via SteamNetworking");
                 if (GameConfig.Current.SetPlayedWith)
                     SteamFriends.SetPlayedWith(player);
                 return peer;
@@ -145,16 +144,16 @@ namespace SteamP2PInfo
                     {
                         if (begin)
                         {
-                            if (mPeers.TryGetValue(steamID, out SteamPeerInfo peer))
+                            if (mPeers.TryGetValue(steamID, out SteamPeerBase peer))
                             {
-                                peer.OnSessionStart();
+                                peer.OnSessionRestart();
                             }
                             else
                             {
                                 SteamPeerBase newPeer = GetPeer(steamID);
                                 if (newPeer != null)
                                 {
-                                    mPeers.Add(steamID, new SteamPeerInfo(newPeer));
+                                    mPeers.Add(steamID, newPeer);
                                 }
                                 else
                                 {
@@ -165,11 +164,11 @@ namespace SteamP2PInfo
                         else
                         {
                             // peer just disconnected
-                            if (mPeers.TryGetValue(steamID, out SteamPeerInfo peer))
+                            if (mPeers.TryGetValue(steamID, out SteamPeerBase peer))
                             {
                                 mPeers.Remove(steamID);
-                                peer.disconnectReason = SteamPeerInfo.DisconnectReason.AUTH_SESSION_ENDED;
-                                inactivePeers.Add(new KeyValuePair<CSteamID, SteamPeerInfo>(steamID, peer));
+                                peer.disconnectReason = SteamPeerBase.DisconnectReason.AUTH_SESSION_ENDED;
+                                inactivePeers.Add(new KeyValuePair<CSteamID, SteamPeerBase>(steamID, peer));
                             }
                         }
                     }
@@ -189,42 +188,43 @@ namespace SteamP2PInfo
             // clean up old peers. We can't remove from a Dictionary while iterating, so we save the entries we need to delete and then do a second pass.
             foreach (var peerMapping in mPeers)
             {
-                if (!peerMapping.Value.steamPeerBase.UpdatePeerInfo())
+                if (!peerMapping.Value.UpdatePeerInfo())
                 {
-                    peerMapping.Value.disconnectReason = SteamPeerInfo.DisconnectReason.PEER_DISCONNECTED;
+                    peerMapping.Value.disconnectReason = SteamPeerBase.DisconnectReason.PEER_DISCONNECTED;
                     inactivePeers.Add(peerMapping);
                 }
             }
-            foreach (var peer in inactivePeers)
+            foreach (var peerKeyValuePair in inactivePeers)
             {
+                var peer = peerKeyValuePair.Value;
                 if (Logger.Enabled())
                 {
-                    string summary = peer.Value.steamPeerBase.GetConnectionSummary();
-                    double elapsed = peer.Value.LastPeerActivityMilliseconds() / 1000.0;
+                    string summary = peer.GetConnectionSummary();
+                    double elapsed = peer.LastPeerActivityMilliseconds() / 1000.0;
 
-                    switch (peer.Value.disconnectReason)
+                    switch (peer.disconnectReason)
                     {
-                        case SteamPeerInfo.DisconnectReason.AUTH_SESSION_ENDED:
-                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Value.steamPeerBase.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.Value.steamPeerBase.SteamID}) game session ended. {summary}. Lasted {elapsed:.0}ms.");
+                        case SteamPeerBase.DisconnectReason.AUTH_SESSION_ENDED:
+                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}; {peer.RemoteIP}; {peer.Location}) game session ended. {summary}. Lasted {elapsed:.0}ms.");
                             break;
-                        case SteamPeerInfo.DisconnectReason.PEER_DISCONNECTED:
-                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Value.steamPeerBase.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.Value.steamPeerBase.SteamID}) peer disconnected from monitoring connection. {summary}. Lasted {elapsed:.0}ms.");
+                        case SteamPeerBase.DisconnectReason.PEER_DISCONNECTED:
+                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}; {peer.RemoteIP}; {peer.Location}) peer disconnected from monitoring connection. {summary}. Lasted {elapsed:.0}ms.");
                             break;
                         default:
-                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Value.steamPeerBase.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.Value.steamPeerBase.SteamID}) unknown reason. {summary}. Lasted {elapsed:.0}ms.");
+                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}; {peer.RemoteIP}; {peer.Location}) unknown reason. {summary}. Lasted {elapsed:.0}ms.");
                             break;
                     }
 
                 }
-                peer.Value.steamPeerBase.Dispose();
-                mPeers.Remove(peer.Key);
+                peer.Dispose();
+                mPeers.Remove(peerKeyValuePair.Key);
             }
             inactivePeers.Clear();
         }
 
         public static IEnumerable<SteamPeerBase> GetPeers()
         {
-            return mPeers.Select(entry => entry.Value.steamPeerBase);
+            return mPeers.Select(entry => entry.Value);
         }
     }
 }
