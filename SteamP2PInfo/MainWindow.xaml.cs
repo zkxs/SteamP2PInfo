@@ -27,7 +27,6 @@ namespace SteamP2PInfo
         private ObservableCollection<SteamPeerBase> peers;
         private Timer timer;
         private int timerTicks = 0;
-        private int overlayHotkey = 0;
         private int previousPeersAmount = 0;
 
         private WindowSelectDialog.WindowInfo wInfo;

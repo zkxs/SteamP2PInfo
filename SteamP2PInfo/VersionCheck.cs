@@ -6,7 +6,7 @@ namespace SteamP2PInfo
 {
     static class VersionCheck
     {
-        public static readonly string CurrentVersion = "2.0.0";
+        public static readonly string CurrentVersion = "2.1.0";
         public static JObject LatestRelease { get; private set; }
 
         public static bool FetchLatest()
