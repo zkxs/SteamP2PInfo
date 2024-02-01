@@ -55,7 +55,7 @@ namespace SteamP2PInfo
             if (SteamNetworking.GetP2PSessionState(player, out P2PSessionState_t pConnectionState) && SteamPeerOldAPI.IsSessionStateOK(pConnectionState))
             {
                 SteamPeerOldAPI peer = new SteamPeerOldAPI(player);
-                Logger.WriteLine($"[PEER CONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}; {peer.RemoteIP}) has connected via SteamNetworking");
+                Logger.WriteLine($"[PEER CONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}) ({peer.RemoteIP}) has connected via SteamNetworking");
                 if (GameConfig.Current.SetPlayedWith)
                     SteamFriends.SetPlayedWith(player);
                 return peer;
@@ -205,13 +205,13 @@ namespace SteamP2PInfo
                     switch (peer.disconnectReason)
                     {
                         case SteamPeerBase.DisconnectReason.AUTH_SESSION_ENDED:
-                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}; {peer.RemoteIP}; {peer.Location}) game session ended. {summary}. Lasted {elapsed:.0}ms.");
+                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}) ({peer.RemoteIP}) ({peer.Location}) game session ended. {summary}. Lasted {elapsed:.0}ms.");
                             break;
                         case SteamPeerBase.DisconnectReason.PEER_DISCONNECTED:
-                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}; {peer.RemoteIP}; {peer.Location}) peer disconnected from monitoring connection. {summary}. Lasted {elapsed:.0}ms.");
+                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}) ({peer.RemoteIP}) ({peer.Location}) peer disconnected from monitoring connection. {summary}. Lasted {elapsed:.0}ms.");
                             break;
                         default:
-                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}; {peer.RemoteIP}; {peer.Location}) unknown reason. {summary}. Lasted {elapsed:.0}ms.");
+                            Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}) ({peer.RemoteIP}) ({peer.Location}) unknown reason. {summary}. Lasted {elapsed:.0}ms.");
                             break;
                     }
 
