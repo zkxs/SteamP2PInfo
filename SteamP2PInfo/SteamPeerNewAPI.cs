@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Steamworks;
+﻿using Steamworks;
 
 namespace SteamP2PInfo
 {
@@ -28,7 +23,9 @@ namespace SteamP2PInfo
 
         public override double ConnectionQuality => mRealTimeStatus.m_flConnectionQualityLocal;
 
-        public SteamPeerNewAPI(CSteamID steamId) : base(steamId) 
+        public override SteamNetworkingIPAddr RemoteAddress { get { return mConnInfo.m_addrRemote; } }
+
+        public SteamPeerNewAPI(CSteamID steamId) : base(steamId)
         {
             mConnInfo = new SteamNetConnectionInfo_t();
             mRealTimeStatus = new SteamNetConnectionRealTimeStatus_t();

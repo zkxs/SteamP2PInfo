@@ -1,8 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using Steamworks;
-
 using SteamP2PInfo.Config;
+using Steamworks;
 
 namespace SteamP2PInfo
 {
@@ -43,6 +42,17 @@ namespace SteamP2PInfo
         /// May not be very accurate if using the old API. When using the new API, should be directly related to packet loss.
         /// </summary>
         public abstract double ConnectionQuality { get; }
+
+        public abstract SteamNetworkingIPAddr RemoteAddress { get; }
+
+        public string RemoteIP 
+        { 
+            get 
+            {
+                RemoteAddress.ToString(out string buf, false);
+                return buf;
+            } 
+        }
 
         private List<double> pings = new List<double>();
         private List<double> connectionQualities = new List<double>();
