@@ -1,11 +1,10 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using System.IO;
-using Steamworks;
-
-using SteamP2PInfo.Config;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
+using SteamP2PInfo.Config;
+using Steamworks;
 
 namespace SteamP2PInfo
 {
@@ -215,7 +214,7 @@ namespace SteamP2PInfo
                             Logger.WriteLine($"[PEER DISCONNECT] \"{peer.Value.steamPeerBase.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.Value.steamPeerBase.SteamID}) unknown reason. {summary}. Lasted {elapsed:.0}ms.");
                             break;
                     }
-                    
+
                 }
                 peer.Value.steamPeerBase.Dispose();
                 mPeers.Remove(peer.Key);

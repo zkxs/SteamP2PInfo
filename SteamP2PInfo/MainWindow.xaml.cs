@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.IO;
+using System.Media;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,10 +14,8 @@ using System.Windows.Navigation;
 using System.Windows.Threading;
 using MahApps.Metro.Controls;
 using MahApps.Metro.Controls.Dialogs;
-using System.IO;
-using Steamworks;
-using System.Media;
 using SteamP2PInfo.Config;
+using Steamworks;
 
 namespace SteamP2PInfo
 {
@@ -202,7 +202,7 @@ namespace SteamP2PInfo
                     wInfo = dialog.SelectedWindow;
                     SteamPeerManager.Init();
 
-                    if(MustEnterSteamCommand())
+                    if (MustEnterSteamCommand())
                         SteamConsoleHelper();
 
                     textGameState.Text = wInfo.Title;
@@ -229,7 +229,8 @@ namespace SteamP2PInfo
             {
                 ipcLogDate = File.GetLastWriteTime(Settings.Default.SteamLogPath);
 
-            } catch (Exception)
+            }
+            catch (Exception)
             {
                 return true;
             }

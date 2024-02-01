@@ -45,13 +45,13 @@ namespace SteamP2PInfo
 
         public abstract SteamNetworkingIPAddr RemoteAddress { get; }
 
-        public string RemoteIP 
-        { 
-            get 
+        public string RemoteIP
+        {
+            get
             {
                 RemoteAddress.ToString(out string buf, false);
                 return buf;
-            } 
+            }
         }
 
         private List<double> pings = new List<double>();
