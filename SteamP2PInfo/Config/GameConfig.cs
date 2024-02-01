@@ -1,11 +1,10 @@
-﻿using System.ComponentModel;
-using System.IO;
+﻿using System.IO;
 using MahApps.Metro.Controls;
 using Newtonsoft.Json;
 
 namespace SteamP2PInfo.Config
 {
-    public class GameConfig : INotifyPropertyChanged
+    public class GameConfig
     {
         /// <summary>
         /// Name of the game process. Used to identify which config to load when attaching to a game, and to find the window.
@@ -87,8 +86,6 @@ namespace SteamP2PInfo.Config
         /// Configuration of the currently selected game.
         /// </summary>
         public static GameConfig Current { get; private set; }
-
-        public event PropertyChangedEventHandler PropertyChanged;
 
         /// <summary>
         /// Load a settings file as the current game settings, or create a new file if the game does not have associated settings yet.

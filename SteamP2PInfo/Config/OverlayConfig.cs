@@ -1,10 +1,9 @@
 ﻿using System.Collections.Generic;
-using System.ComponentModel;
 using Newtonsoft.Json;
 
 namespace SteamP2PInfo.Config
 {
-    public class OverlayConfig : INotifyPropertyChanged
+    public class OverlayConfig
     {
         public class PingColorRange
         {
@@ -58,7 +57,5 @@ namespace SteamP2PInfo.Config
             new PingColorRange { Threshold = 100, Color = "#FFFFFF00" },
             new PingColorRange { Threshold = 200, Color = "#FFCD5C5C" }
         };
-
-        public event PropertyChangedEventHandler PropertyChanged;
     }
 }
