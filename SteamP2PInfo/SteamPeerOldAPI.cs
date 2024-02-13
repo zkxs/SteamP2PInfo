@@ -83,5 +83,10 @@ namespace SteamP2PInfo
         {
             return session.m_eP2PSessionError == 0 && (session.m_bConnecting != 0 || session.m_bConnectionActive != 0);
         }
+
+        public override bool IsConnStateOK()
+        {
+            return true;
+        }
     }
 }

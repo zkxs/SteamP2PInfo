@@ -29,6 +29,8 @@ namespace SteamP2PInfo
 
         public override string Location { get; protected set; }
 
+        private ESteamNetworkingConnectionState connectionState = ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_None;
+
         public SteamPeerNewAPI(CSteamID steamId, bool authSession) : base(steamId, authSession) { }
 
         public override void Initialize()
@@ -47,24 +49,23 @@ namespace SteamP2PInfo
             networkingIdentity.SetSteamID(SteamID);
 
             var oldAddress = RemoteAddress;
-            var connState = SteamNetworkingMessages.GetSessionConnectionInfo(ref networkingIdentity, out mConnInfo, out mRealTimeStatus);
+            connectionState = SteamNetworkingMessages.GetSessionConnectionInfo(ref networkingIdentity, out mConnInfo, out mRealTimeStatus);
             if (!Initialized || !RemoteAddress.Equals(oldAddress))
             {
                 OnAddressUpdate(oldAddress, mConnInfo.m_idPOPRelay.m_SteamNetworkingPOPID != 0);
             }
 
             RecordPeerInfo(Ping, ConnectionQuality);
-            return IsConnStateOK(connState);
+            return IsConnStateOK();
         }
 
-        private static bool IsConnStateOK(ESteamNetworkingConnectionState connState)
+        public override bool IsConnStateOK()
         {
-            bool connected = (connState == ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connecting ||
-                     connState == ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected);
-            if (!connected)
-            {
-                Logger.WriteLine($"SteamPeerNewAPI connState = {connState}, not ok");
-            }
+            bool connected = (
+                connectionState == ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connecting ||
+                connectionState == ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected
+            );
+
             return connected;
         }
     }

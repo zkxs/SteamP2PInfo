@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Numerics;
 using System.Text.RegularExpressions;
 using System.Windows;
 using SteamP2PInfo.Config;
@@ -222,10 +221,10 @@ namespace SteamP2PInfo
                 {
                     CSteamID steamID = SteamMatchmaking.GetLobbyMemberByIndex(lobbyID, i);
 
-                    if (steamID == (CSteamID)0 || steamID == SteamUser.GetSteamID() || mPeers.ContainsKey(steamID)) 
+                    if (steamID == (CSteamID)0 || steamID == SteamUser.GetSteamID() || mPeers.ContainsKey(steamID))
                     {
                         // peer is invalid OR ourself OR already in map
-                        continue; 
+                        continue;
                     }
 
                     AddPeer(steamID, false);
@@ -307,7 +306,9 @@ namespace SteamP2PInfo
 
         public static IEnumerable<SteamPeerBase> GetPeers()
         {
-            return mPeers.Select(entry => entry.Value);
+            return mPeers
+                .Select(entry => entry.Value)
+                .Where(peer => peer.IsConnStateOK());
         }
     }
 }

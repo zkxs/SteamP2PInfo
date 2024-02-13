@@ -227,6 +227,12 @@ namespace SteamP2PInfo
 
         public virtual void Dispose() { }
 
+        /// <summary>
+        /// Check if the peer is okay to display. If false the peer may still be kept around in case it becomes active, but it won't be shown in any lists.
+        /// </summary>
+        /// <returns></returns>
+        public abstract bool IsConnStateOK();
+
         internal long LastPeerActivityMilliseconds()
         {
             return timeSinceLastSessionStarted.ElapsedMilliseconds;
