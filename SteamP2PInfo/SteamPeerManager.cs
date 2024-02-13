@@ -114,13 +114,6 @@ namespace SteamP2PInfo
                 {
                     fs = new FileStream(Settings.Default.SteamLogPath, FileMode.OpenOrCreate, FileAccess.Read, FileShare.ReadWrite);
                     sr = new StreamReader(fs);
-                    // If the file must be reopened, read from the last 256 bytes instead of from the end.
-                    // This should prevent a rare case of lobby "missing" when the reopen occurs as the IPC calls
-                    // are made my the game
-                    if (fs.Length > 256)
-                    {
-                        fs.Seek(-256, SeekOrigin.End);
-                    }
                     mustReopenLog = false;
                     Logger.WriteLine($"[PARSE INFO] Reopened log file");
                 }
