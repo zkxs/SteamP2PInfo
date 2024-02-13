@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Text.RegularExpressions;
 using System.Windows;
 using SteamP2PInfo.Config;
@@ -18,8 +19,14 @@ namespace SteamP2PInfo
         private static StreamReader sr;
         private static FileSystemWatcher fsWatcher;
         private static bool mustReopenLog = true;
-        private static readonly Regex steamid3 = new Regex(@"\[U:1:(?<id>\d+)\]", RegexOptions.Compiled);
+        private static readonly Regex steamid3User = new Regex(@"\[U:1:(?<id>\d+)\]", RegexOptions.Compiled);
+        private static readonly Regex steamid3Lobby = new Regex(@"\[L:1:(?<id>\d+)\]", RegexOptions.Compiled);
         private const long steamid64ident = 76561197960265728;
+
+        /// <summary>
+        /// List of Steam lobbies the local player is currently in.
+        /// </summary>
+        private static HashSet<CSteamID> mLobbies = new HashSet<CSteamID>();
 
         /// <summary>
         /// List of peers mapped by Steam ID.
@@ -39,7 +46,7 @@ namespace SteamP2PInfo
 
         private static CSteamID ExtractUser(string str)
         {
-            Match m = steamid3.Match(str);
+            Match m = steamid3User.Match(str);
             if (m.Success)
             {
                 return new CSteamID(ulong.Parse(m.Groups["id"].Value) + steamid64ident);
@@ -50,11 +57,37 @@ namespace SteamP2PInfo
             }
         }
 
-        private static SteamPeerBase GetPeer(CSteamID player)
+        private static CSteamID ExtractLobby(string str)
+        {
+            Match m = steamid3Lobby.Match(str);
+            if (m.Success)
+            {
+                return new CSteamID(0x186000000000000ul | ulong.Parse(m.Groups["id"].Value));
+            }
+            else
+            {
+                return new CSteamID(0);
+            }
+        }
+
+        private static void AddPeer(CSteamID player, bool authSession)
+        {
+            SteamPeerBase newPeer = GetPeer(player, authSession);
+            if (newPeer != null)
+            {
+                mPeers.Add(player, newPeer);
+            }
+            else
+            {
+                Logger.WriteLine($"[CONNECT ERROR] could not create SteamPeerBase for \"{player}\"");
+            }
+        }
+
+        private static SteamPeerBase GetPeer(CSteamID player, bool authSession)
         {
             if (SteamNetworking.GetP2PSessionState(player, out P2PSessionState_t pConnectionState) && SteamPeerOldAPI.IsSessionStateOK(pConnectionState))
             {
-                SteamPeerOldAPI peer = new SteamPeerOldAPI(player);
+                SteamPeerOldAPI peer = new SteamPeerOldAPI(player, authSession);
                 if (GameConfig.Current.SetPlayedWith)
                 {
                     SteamFriends.SetPlayedWith(player);
@@ -68,7 +101,7 @@ namespace SteamP2PInfo
                 var connState = SteamNetworkingMessages.GetSessionConnectionInfo(ref netIdentity, out _, out _);
                 if (SteamPeerNewAPI.IsConnStateOK(connState))
                 {
-                    SteamPeerNewAPI peer = new SteamPeerNewAPI(player);
+                    SteamPeerNewAPI peer = new SteamPeerNewAPI(player, authSession);
                     if (GameConfig.Current.SetPlayedWith)
                     {
                         SteamFriends.SetPlayedWith(player);
@@ -82,6 +115,7 @@ namespace SteamP2PInfo
 
         public async static void UpdatePeerList()
         {
+            // step 1: deal with log file
             if (mustReopenLog)
             {
                 sr?.Dispose();
@@ -108,6 +142,7 @@ namespace SteamP2PInfo
                 }
             }
 
+            // step 2: read lines from log file and peform per-line processing
             int processed = 0;
             while (!mustReopenLog)
             {
@@ -125,7 +160,17 @@ namespace SteamP2PInfo
                     continue;
 
                 bool begin;
-                if (line.Contains("BeginAuthSession"))
+                if (line.Contains("IClientMatchmaking") && !line.Contains("IClientMatchmaking::LeaveLobby"))
+                {
+                    CSteamID lobby = ExtractLobby(line);
+                    if (lobby.IsLobby() && !mLobbies.Contains(lobby))
+                    {
+                        mLobbies.Add(lobby);
+                    }
+                    // rest of lobby stuff is handled later
+                    continue;
+                }
+                else if (line.Contains("BeginAuthSession"))
                 {
                     begin = true;
                 }
@@ -137,6 +182,8 @@ namespace SteamP2PInfo
                 {
                     continue; // no idea wtf this line was, but it doesn't belong
                 }
+
+                // everything below this point handles AuthSession peers
 
                 CSteamID steamID = ExtractUser(line);
 
@@ -152,15 +199,7 @@ namespace SteamP2PInfo
                             }
                             else
                             {
-                                SteamPeerBase newPeer = GetPeer(steamID);
-                                if (newPeer != null)
-                                {
-                                    mPeers.Add(steamID, newPeer);
-                                }
-                                else
-                                {
-                                    Logger.WriteLine($"[CONNECT ERROR] could not create SteamPeerBase for \"{steamID}\"");
-                                }
+                                AddPeer(steamID, true);
                             }
                         }
                         else
@@ -187,22 +226,80 @@ namespace SteamP2PInfo
                 processed += 1;
             }
 
-            // clean up old peers. We can't remove from a Dictionary while iterating, so we save the entries we need to delete and then do a second pass.
+            // step 3: deal with lobbies
+            mLobbies.RemoveWhere(lobbyID =>
+            {
+                int numMembers = SteamMatchmaking.GetNumLobbyMembers(lobbyID);
+                if (numMembers == 0)
+                {
+                    return true;
+                }
+
+                bool localPlayerInLobby = false;
+                for (int i = 0; i < numMembers; i++)
+                {
+                    CSteamID steamID = SteamMatchmaking.GetLobbyMemberByIndex(lobbyID, i);
+
+                    if (steamID == (CSteamID)0 || mPeers.ContainsKey(steamID)) 
+                    {
+                        // peer is invalid OR already in map
+                        continue; 
+                    }
+                    if (steamID == SteamUser.GetSteamID())
+                    {
+                        // this is us!
+                        localPlayerInLobby = true;
+                        continue;
+                    }
+
+                    AddPeer(steamID, false);
+                }
+                return !localPlayerInLobby;
+            });
+
+            // step 4: Handle each peer, including cleaning up old peers. We can't remove from a Dictionary while iterating, so we save the entries we need to delete and then do a second pass.
             foreach (var peerMapping in mPeers)
             {
+                var player = peerMapping.Key;
                 var peer = peerMapping.Value;
 
+                // we only initialize here because we may have just done a big log catchup and done who-knows-how-many peer adds/removes
                 if (!peer.Initialized)
                 {
                     peer.Initialize();
                 }
 
-                if (!peer.UpdatePeerInfo())
+                bool peerAlive = true;
+                if (!peer.AuthSession)
+                {
+                    // this was not an AuthSession peer, so we need to check for lobby ending
+                    bool hasLobbyInCommon = false;
+                    foreach (var lobby in mLobbies)
+                    {
+                        if (SteamFriends.IsUserInSource(player, lobby))
+                        {
+                            hasLobbyInCommon = true;
+                            break;
+                        }
+                    }
+                    peerAlive &= hasLobbyInCommon;
+                }
+
+                // if the peer appears alive, do a final connection check
+                if (peerAlive)
+                {
+                    peerAlive &= peer.UpdatePeerInfo();
+                }
+
+                // remove dead peers
+                if (!peerAlive)
                 {
                     peer.disconnectReason = SteamPeerBase.DisconnectReason.PEER_DISCONNECTED;
                     inactivePeers.Add(peerMapping);
                 }
             }
+
+            // step 5: do a second pass over the map to remove dead peers
             foreach (var peerKeyValuePair in inactivePeers)
             {
                 var peer = peerKeyValuePair.Value;
@@ -228,7 +325,7 @@ namespace SteamP2PInfo
                 peer.Dispose();
                 mPeers.Remove(peerKeyValuePair.Key);
             }
-            inactivePeers.Clear();
+            inactivePeers.Clear(); // empty this in one operation vs during iteration because it's probably cheaper
         }
 
         public static IEnumerable<SteamPeerBase> GetPeers()

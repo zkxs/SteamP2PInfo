@@ -29,7 +29,7 @@ namespace SteamP2PInfo
 
         public override string Location { get; protected set; }
 
-        public SteamPeerNewAPI(CSteamID steamId) : base(steamId) { }
+        public SteamPeerNewAPI(CSteamID steamId, bool authSession) : base(steamId, authSession) { }
 
         public override void Initialize()
         {

@@ -16,6 +16,11 @@ namespace SteamP2PInfo
         /// </summary>
         public CSteamID SteamID { get; protected set; }
 
+        /// <summary>
+        /// true if this peer came from BeginAuthSession logs
+        /// </summary>
+        public bool AuthSession { get; private set; }
+
         // The following field is probably useless now that Steam appears to have disabled the IsPlayingSharedGame request
 
         /// <summary>
@@ -147,9 +152,10 @@ namespace SteamP2PInfo
             }
         }
 
-        protected SteamPeerBase(CSteamID steamID)
+        protected SteamPeerBase(CSteamID steamID, bool authSession)
         {
             SteamID = steamID;
+            AuthSession = authSession;
             timeSinceLastSessionStarted = Stopwatch.StartNew();
             disconnectReason = DisconnectReason.NONE;
         }

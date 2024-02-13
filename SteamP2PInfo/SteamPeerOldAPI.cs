@@ -42,7 +42,7 @@ namespace SteamP2PInfo
             }
         }
 
-        public SteamPeerOldAPI(CSteamID steamId) : base(steamId) { }
+        public SteamPeerOldAPI(CSteamID steamId, bool authSession) : base(steamId, authSession) { }
 
         public override void Initialize()
         {
