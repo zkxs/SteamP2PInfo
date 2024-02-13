@@ -57,7 +57,7 @@ namespace SteamP2PInfo
             return IsConnStateOK(connState);
         }
 
-        public static bool IsConnStateOK(ESteamNetworkingConnectionState connState)
+        private static bool IsConnStateOK(ESteamNetworkingConnectionState connState)
         {
             return (connState == ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connecting ||
                      connState == ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected);

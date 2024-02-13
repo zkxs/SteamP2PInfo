@@ -25,6 +25,7 @@ namespace SteamP2PInfo
 
         private static string GetLocation(string ip)
         {
+            Logger.WriteLine($"[IP LOOKUP] [{ip}]");
             string query = "http://ip-api.com/json/" + ip;
             WebRequest req = WebRequest.Create(query);
             HttpWebResponse resp;

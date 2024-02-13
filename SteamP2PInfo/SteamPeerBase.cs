@@ -83,7 +83,7 @@ namespace SteamP2PInfo
 
             // if the new address is invalid, handle it differently and skip the geoip call
             var fakeIpType = RemoteAddress.GetFakeIPType();
-            if (fakeIpType == ESteamNetworkingFakeIPType.k_ESteamNetworkingFakeIPType_NotFake)
+            if (fakeIpType == ESteamNetworkingFakeIPType.k_ESteamNetworkingFakeIPType_NotFake && ip != "" && ip != "::")
             {
                 if (!relayed)
                 {
