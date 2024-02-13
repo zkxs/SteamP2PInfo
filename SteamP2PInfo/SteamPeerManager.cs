@@ -166,6 +166,7 @@ namespace SteamP2PInfo
                     if (lobby.IsLobby() && !mLobbies.Contains(lobby))
                     {
                         mLobbies.Add(lobby);
+                        Logger.WriteLine($"[LOBBY CONNECT] {(ulong)lobby}");
                     }
                     // rest of lobby stuff is handled later
                     continue;
@@ -232,6 +233,7 @@ namespace SteamP2PInfo
                 int numMembers = SteamMatchmaking.GetNumLobbyMembers(lobbyID);
                 if (numMembers == 0)
                 {
+                    Logger.WriteLine($"[LOBBY DISCONNECT] {(ulong)lobbyID}");
                     return true;
                 }
 
@@ -254,6 +256,12 @@ namespace SteamP2PInfo
 
                     AddPeer(steamID, false);
                 }
+
+                if (!localPlayerInLobby)
+                {
+                    Logger.WriteLine($"[LOBBY DISCONNECT] {(ulong)lobbyID}");
+                }
+
                 return !localPlayerInLobby;
             });
 
