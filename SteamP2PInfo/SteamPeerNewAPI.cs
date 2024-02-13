@@ -59,8 +59,13 @@ namespace SteamP2PInfo
 
         private static bool IsConnStateOK(ESteamNetworkingConnectionState connState)
         {
-            return (connState == ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connecting ||
+            bool connected = (connState == ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connecting ||
                      connState == ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected);
+            if (!connected)
+            {
+                Logger.WriteLine($"SteamPeerNewAPI connState = {connState}, not ok");
+            }
+            return connected;
         }
     }
 }
