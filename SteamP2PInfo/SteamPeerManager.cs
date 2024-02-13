@@ -55,9 +55,10 @@ namespace SteamP2PInfo
             if (SteamNetworking.GetP2PSessionState(player, out P2PSessionState_t pConnectionState) && SteamPeerOldAPI.IsSessionStateOK(pConnectionState))
             {
                 SteamPeerOldAPI peer = new SteamPeerOldAPI(player);
-                Logger.WriteLine($"[PEER CONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}) ({peer.RemoteIP}) has connected via SteamNetworking");
                 if (GameConfig.Current.SetPlayedWith)
+                {
                     SteamFriends.SetPlayedWith(player);
+                }
                 return peer;
             }
             else
@@ -68,9 +69,10 @@ namespace SteamP2PInfo
                 if (SteamPeerNewAPI.IsConnStateOK(connState))
                 {
                     SteamPeerNewAPI peer = new SteamPeerNewAPI(player);
-                    Logger.WriteLine($"[PEER CONNECT] \"{peer.Name}\" (https://steamcommunity.com/profiles/{(ulong)peer.SteamID}) has connected via SteamNetworkingMessages");
                     if (GameConfig.Current.SetPlayedWith)
+                    {
                         SteamFriends.SetPlayedWith(player);
+                    }
                     return peer;
                 }
             }
@@ -157,7 +159,7 @@ namespace SteamP2PInfo
                                 }
                                 else
                                 {
-                                    Logger.WriteLine($"[CONNECT ERROR] could not establish connection to \"{steamID}\"");
+                                    Logger.WriteLine($"[CONNECT ERROR] could not create SteamPeerBase for \"{steamID}\"");
                                 }
                             }
                         }
@@ -188,9 +190,16 @@ namespace SteamP2PInfo
             // clean up old peers. We can't remove from a Dictionary while iterating, so we save the entries we need to delete and then do a second pass.
             foreach (var peerMapping in mPeers)
             {
-                if (!peerMapping.Value.UpdatePeerInfo())
+                var peer = peerMapping.Value;
+
+                if (!peer.Initialized)
                 {
-                    peerMapping.Value.disconnectReason = SteamPeerBase.DisconnectReason.PEER_DISCONNECTED;
+                    peer.Initialize();
+                }
+
+                if (!peer.UpdatePeerInfo())
+                {
+                    peer.disconnectReason = SteamPeerBase.DisconnectReason.PEER_DISCONNECTED;
                     inactivePeers.Add(peerMapping);
                 }
             }

@@ -50,16 +50,25 @@ namespace SteamP2PInfo
 
         public abstract string Location { get; protected set; }
 
-        private bool initialized = false;
+        public bool Initialized { get; protected set; } = false;
 
-        // handle address changes (including the initial setting of the address!)
+        /// <summary>
+        /// Initialize this class and establish the connection to the peer.
+        /// </summary>
+        public abstract void Initialize();
+
+        /// <summary>
+        /// handle address changes (including the initial setting of the address!).
+        /// </summary>
+        /// <param name="oldAddress"></param>
+        /// <param name="relayed"></param>
         protected void OnAddressUpdate(SteamNetworkingIPAddr oldAddress, bool relayed)
         {
             RemoteAddress.ToString(out string ip, false);
             string oldIp = RemoteIP;
             RemoteIP = ip;
 
-            if (initialized)
+            if (Initialized)
             {
                 Logger.WriteLine($"Address for {(ulong)SteamID} changed from \"{oldIp}\" to \"{RemoteIP}\"");
             }
@@ -76,7 +85,10 @@ namespace SteamP2PInfo
                     IpLocationAPI.GetLocationAsync(ip, location =>
                     {
                         Location = location;
-                        if (initialized) Logger.WriteLine($"Location for {(ulong)SteamID} changed from \"{oldLocation}\" to \"{location}\"");
+                        if (Initialized)
+                        {
+                            Logger.WriteLine($"Location for {(ulong)SteamID} changed from \"{oldLocation}\" to \"{location}\"");
+                        }
                     });
                 }
             }
@@ -102,8 +114,7 @@ namespace SteamP2PInfo
                         break;
                 }
 
-                if (initialized) Logger.WriteLine($"Location for {(ulong)SteamID} changed from \"{oldLocation}\" to \"{location}\"");
-                initialized = true;
+                if (Initialized) Logger.WriteLine($"Location for {(ulong)SteamID} changed from \"{oldLocation}\" to \"{location}\"");
             }
         }
 

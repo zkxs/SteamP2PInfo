@@ -42,10 +42,14 @@ namespace SteamP2PInfo
             }
         }
 
-        public SteamPeerOldAPI(CSteamID steamId) : base(steamId)
+        public SteamPeerOldAPI(CSteamID steamId) : base(steamId) { }
+
+        public override void Initialize()
         {
             mSessionState = new P2PSessionState_t();
             UpdatePeerInfo();
+            Logger.WriteLine($"[PEER CONNECT] \"{Name}\" (https://steamcommunity.com/profiles/{(ulong)SteamID}) ({RemoteIP}) has connected via SteamNetworking");
+            Initialized = true;
         }
 
         public override void Dispose()
@@ -62,7 +66,7 @@ namespace SteamP2PInfo
             bool endpointChanged = mSessionState.m_nRemoteIP != session.m_nRemoteIP || mSessionState.m_nRemotePort != session.m_nRemotePort;
             mSessionState = session;
 
-            if (endpointChanged)
+            if (!Initialized || endpointChanged)
             {
                 ETWPingMonitor.Unregister(mNetIdentity);
 

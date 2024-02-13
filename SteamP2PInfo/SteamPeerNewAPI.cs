@@ -29,12 +29,16 @@ namespace SteamP2PInfo
 
         public override string Location { get; protected set; }
 
-        public SteamPeerNewAPI(CSteamID steamId) : base(steamId)
+        public SteamPeerNewAPI(CSteamID steamId) : base(steamId) { }
+
+        public override void Initialize()
         {
             mConnInfo = new SteamNetConnectionInfo_t();
             mRealTimeStatus = new SteamNetConnectionRealTimeStatus_t();
 
             UpdatePeerInfo();
+            Logger.WriteLine($"[PEER CONNECT] \"{Name}\" (https://steamcommunity.com/profiles/{(ulong)SteamID}) has connected via SteamNetworkingMessages");
+            Initialized = true;
         }
 
         public override bool UpdatePeerInfo()
@@ -44,7 +48,7 @@ namespace SteamP2PInfo
 
             var oldAddress = RemoteAddress;
             var connState = SteamNetworkingMessages.GetSessionConnectionInfo(ref networkingIdentity, out mConnInfo, out mRealTimeStatus);
-            if (!RemoteAddress.Equals(oldAddress))
+            if (!Initialized || !RemoteAddress.Equals(oldAddress))
             {
                 OnAddressUpdate(oldAddress, mConnInfo.m_idPOPRelay.m_SteamNetworkingPOPID != 0);
             }
