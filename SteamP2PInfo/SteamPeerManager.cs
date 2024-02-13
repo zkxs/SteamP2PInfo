@@ -77,10 +77,6 @@ namespace SteamP2PInfo
             {
                 mPeers.Add(player, newPeer);
             }
-            else
-            {
-                Logger.WriteLine($"[CONNECT ERROR] could not create SteamPeerBase for \"{player}\"");
-            }
         }
 
         private static SteamPeerBase GetPeer(CSteamID player, bool authSession)
@@ -96,21 +92,13 @@ namespace SteamP2PInfo
             }
             else
             {
-                SteamNetworkingIdentity netIdentity = new SteamNetworkingIdentity();
-                netIdentity.SetSteamID(player);
-                var connState = SteamNetworkingMessages.GetSessionConnectionInfo(ref netIdentity, out _, out _);
-                if (SteamPeerNewAPI.IsConnStateOK(connState))
+                SteamPeerNewAPI peer = new SteamPeerNewAPI(player, authSession);
+                if (GameConfig.Current.SetPlayedWith)
                 {
-                    SteamPeerNewAPI peer = new SteamPeerNewAPI(player, authSession);
-                    if (GameConfig.Current.SetPlayedWith)
-                    {
-                        SteamFriends.SetPlayedWith(player);
-                    }
-                    return peer;
+                    SteamFriends.SetPlayedWith(player);
                 }
+                return peer;
             }
-
-            return null;
         }
 
         public async static void UpdatePeerList()
