@@ -211,6 +211,7 @@ namespace SteamP2PInfo
                     ConfigTab.Children.Add(configEditor);
 
                     ETWPingMonitor.Start();
+                    Logger.WriteLine($"Starting SteamP2PInfo for \"{GameConfig.Current.ProcessName}\"");
                     timer.Change(0, 1000); // should be a 1s interval
                 }
             }
