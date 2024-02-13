@@ -50,7 +50,7 @@ namespace SteamP2PInfo.Config
                 new object[] { "OnContent", "Yes" },
                 new object[] { "OffContent", "No" }
             })]
-        public bool LogActivity { get; set; } = false;
+        public bool LogActivity { get; set; } = true;
 
         /// <summary>
         /// If true, the hotkey system will be enabled while attached to this game.
