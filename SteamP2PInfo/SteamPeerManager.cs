@@ -237,32 +237,20 @@ namespace SteamP2PInfo
                     return true;
                 }
 
-                bool localPlayerInLobby = false;
                 for (int i = 0; i < numMembers; i++)
                 {
                     CSteamID steamID = SteamMatchmaking.GetLobbyMemberByIndex(lobbyID, i);
 
-                    if (steamID == (CSteamID)0 || mPeers.ContainsKey(steamID)) 
+                    if (steamID == (CSteamID)0 || steamID == SteamUser.GetSteamID() || mPeers.ContainsKey(steamID)) 
                     {
-                        // peer is invalid OR already in map
+                        // peer is invalid OR ourself OR already in map
                         continue; 
-                    }
-                    if (steamID == SteamUser.GetSteamID())
-                    {
-                        // this is us!
-                        localPlayerInLobby = true;
-                        continue;
                     }
 
                     AddPeer(steamID, false);
                 }
 
-                if (!localPlayerInLobby)
-                {
-                    Logger.WriteLine($"[LOBBY DISCONNECT] {(ulong)lobbyID}");
-                }
-
-                return !localPlayerInLobby;
+                return false;
             });
 
             // step 4: Handle each peer, including cleaning up old peers. We can't remove from a Dictionary while iterating, so we save the entries we need to delete and then do a second pass.
