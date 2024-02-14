@@ -55,12 +55,11 @@ namespace SteamP2PInfo
                 OnAddressUpdate(oldAddress, mConnInfo.m_idPOPRelay.m_SteamNetworkingPOPID != 0);
             }
 
-            bool connected = IsConnStateOK();
-            if (connected)
+            if (IsConnStateOK())
             {
                 RecordPeerInfo(Ping, ConnectionQuality);
             }
-            return connected;
+            return true;
         }
 
         public override bool IsConnStateOK()
