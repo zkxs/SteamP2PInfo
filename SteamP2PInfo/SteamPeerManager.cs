@@ -25,7 +25,7 @@ namespace SteamP2PInfo
         /// <summary>
         /// List of Steam lobbies the local player is currently in. bool is true if the 1st-time lobby code has been ran
         /// </summary>
-        private static Dictionary<CSteamID, bool> mLobbies = new Dictionary<CSteamID, bool>();
+        private static HashSet<SteamLobby> mLobbies = new HashSet<SteamLobby>();
 
         /// <summary>
         /// List of peers mapped by Steam ID.
@@ -33,7 +33,6 @@ namespace SteamP2PInfo
         private static Dictionary<CSteamID, SteamPeerBase> mPeers = new Dictionary<CSteamID, SteamPeerBase>();
 
         private static List<KeyValuePair<CSteamID, SteamPeerBase>> inactivePeers = new List<KeyValuePair<CSteamID, SteamPeerBase>>();
-        private static List<CSteamID> inactiveLobbies = new List<CSteamID>();
 
         public static void Init()
         {
@@ -57,16 +56,16 @@ namespace SteamP2PInfo
             }
         }
 
-        private static CSteamID ExtractLobby(string str)
+        private static SteamLobby ExtractLobby(string str)
         {
             Match m = steamid3Lobby.Match(str);
             if (m.Success)
             {
-                return new CSteamID(0x186000000000000ul | ulong.Parse(m.Groups["id"].Value));
+                return new SteamLobby(new CSteamID(0x186000000000000ul | ulong.Parse(m.Groups["id"].Value)));
             }
             else
             {
-                return new CSteamID(0);
+                return new SteamLobby(new CSteamID(0));
             }
         }
 
@@ -143,11 +142,11 @@ namespace SteamP2PInfo
                 bool begin;
                 if (line.Contains("IClientMatchmaking") && !line.Contains("IClientMatchmaking::LeaveLobby"))
                 {
-                    CSteamID lobby = ExtractLobby(line);
-                    if (lobby.IsLobby() && !mLobbies.ContainsKey(lobby))
+                    var lobby = ExtractLobby(line);
+                    if (lobby.ID.IsLobby() && !mLobbies.Contains(lobby))
                     {
-                        mLobbies.Add(lobby, false);
-                        Logger.WriteLine($"[LOBBY CONNECT] {(ulong)lobby}");
+                        mLobbies.Add(lobby);
+                        Logger.WriteLine($"[LOBBY CONNECT] {lobby.IDLong}");
                     }
                     // rest of lobby stuff is handled later
                     continue;
@@ -209,23 +208,19 @@ namespace SteamP2PInfo
             }
 
             // step 3: deal with lobbies
-            foreach (var lobbyPair in mLobbies)
+            mLobbies.RemoveWhere(lobby =>
             {
-                var lobbyID = lobbyPair.Key;
-                var lobbyInitialized = lobbyPair.Value;
-
-                int numMembers = SteamMatchmaking.GetNumLobbyMembers(lobbyID);
+                int numMembers = SteamMatchmaking.GetNumLobbyMembers(lobby.ID);
                 if (numMembers == 0)
                 {
-                    Logger.WriteLine($"[LOBBY DISCONNECT] empty lobby {(ulong)lobbyID}");
-                    inactiveLobbies.Add(lobbyID);
-                    continue;
+                    Logger.WriteLine($"[LOBBY DISCONNECT] empty lobby {lobby.IDLong}");
+                    return true;
                 }
 
                 bool selfInLobby = false;
                 for (int i = 0; i < numMembers; i++)
                 {
-                    CSteamID steamID = SteamMatchmaking.GetLobbyMemberByIndex(lobbyID, i);
+                    CSteamID steamID = SteamMatchmaking.GetLobbyMemberByIndex(lobby.ID, i);
 
                     if (steamID == SteamUser.GetSteamID())
                     {
@@ -244,26 +239,25 @@ namespace SteamP2PInfo
 
                 if (!selfInLobby)
                 {
-                    Logger.WriteLine($"[LOBBY DISCONNECT] I'm no longer in {(ulong)lobbyID}");
-                    inactiveLobbies.Add(lobbyID);
-                    continue;
+                    Logger.WriteLine($"[LOBBY DISCONNECT] I'm no longer in {lobby.IDLong}");
+                    return true;
                 }
 
                 // lobby is good, if it's not initialized do the debug printing
-                if (!lobbyInitialized && Logger.Enabled())
+                if (!lobby.Initialized)
                 {
-                    if (SteamMatchmaking.GetLobbyGameServer(lobbyID, out uint serverIP, out ushort serverPort, out CSteamID serverID))
+                    if (Logger.Enabled())
                     {
-                        Logger.WriteLine($"[LOBBY GAMESERVER] {(ulong)lobbyID} = [{serverIP}:{serverPort}] [{(ulong)serverID}]");
+                        if (SteamMatchmaking.GetLobbyGameServer(lobby.ID, out uint serverIP, out ushort serverPort, out CSteamID serverID))
+                        {
+                            Logger.WriteLine($"[LOBBY GAMESERVER] {lobby.IDLong} = [{serverIP}:{serverPort}] [{(ulong)serverID}]");
+                        }
                     }
-                    mLobbies[lobbyID] = true;
+                    lobby.Initialized = true;
                 }
-            }
-            // second pass to remove inactive lobbies from list
-            foreach (var lobbyID in inactiveLobbies)
-            {
-                mLobbies.Remove(lobbyID);
-            }
+
+                return false;
+            });
 
             // step 4: Handle each peer, including cleaning up old peers. We can't remove from a Dictionary while iterating, so we save the entries we need to delete and then do a second pass.
             foreach (var peerMapping in mPeers)
@@ -282,10 +276,9 @@ namespace SteamP2PInfo
                 {
                     // this was not an AuthSession peer, so we need to check for lobby ending
                     bool hasLobbyInCommon = false;
-                    foreach (var lobbyPair in mLobbies)
+                    foreach (var lobby in mLobbies)
                     {
-                        var lobby = lobbyPair.Key;
-                        if (SteamFriends.IsUserInSource(player, lobby))
+                        if (SteamFriends.IsUserInSource(player, lobby.ID))
                         {
                             hasLobbyInCommon = true;
                             break;

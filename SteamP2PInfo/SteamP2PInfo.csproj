@@ -269,6 +269,7 @@
     <Compile Include="IpLocationAPI.cs" />
     <Compile Include="Logger.cs" />
     <Compile Include="ReverseTextReader.cs" />
+    <Compile Include="SteamLobby.cs" />
     <Compile Include="SteamPeerBase.cs" />
     <Compile Include="ETWPingMonitor.cs" />
     <Compile Include="FormatUtils.cs" />
